@@ -1,6 +1,5 @@
 ---
-# Deploy a Gitea ACT runner (DinD) — self-contained replacement for the
-# bsmeding.gitea_runner role. No roles, no community.docker collection:
+# Deploy a Gitea ACT runner (DinD)
 # plain apt + templates + `docker compose`.
 #
 # Usage:
@@ -14,6 +13,7 @@
   become: true
 
   vars:
+    gitea_container_name: gitea-runner
     gitea_runner_home: /opt/gitea-runner
     gitea_runner_image: docker.io/gitea/runner:5-dind
     gitea_runner_log_level: info
@@ -30,15 +30,33 @@
     gitea_runner_name: "{{ lookup('ansible.builtin.env', 'GITEA_RUNNER_NAME') }}"
 
   roles:
-    - role: bsmeding.docker
+    # - role: bsmeding.docker
 
   tasks:
-    - name: Remove container left behind by the old bsmeding.gitea_runner role
-      ansible.builtin.command: docker rm -f gitea_runner
-      register: old_runner_removed
-      changed_when: old_runner_removed.rc == 0
-      failed_when: false
+    # -----------------------------------------------------------------------
+    # Remove leftovers.
+    # -----------------------------------------------------------------------
+    - name: Stop container left behind
+      ansible.builtin.shell:
+        cmd: |
+          if docker ps -q -f name={{ gitea_container_name }} >/dev/null 2>&1; then
+            echo "[info] Container not found _ skipping stop."
+          else
+            docker stop {{ gitea_container_name }}
+          fi
 
+    - name: Remove container left behind
+      ansible.builtin.command: docker rm -f "{{ gitea_container_name }}"
+
+    - name: Remove volume container left behind
+      ansible.builtin.command: docker volume rm -f gitea-runner_runner-docker
+
+    - name: Remove the data/ directory left behind
+      ansible.builtin.command: rm -fr /opt/gitea-runner/data
+
+    # -----------------------------------------------------------------------
+    # Deploy.
+    # -----------------------------------------------------------------------
     - name: Create runner directories
       ansible.builtin.file:
         path: "{{ item }}"
@@ -78,6 +96,9 @@
         mode: "0644"
       notify: Restart gitea runner
 
+    # -----------------------------------------------------------------------
+    # Starting.
+    # -----------------------------------------------------------------------
     - name: Start the gitea runner (docker compose)
       ansible.builtin.command:
         cmd: docker compose up -d
@@ -85,6 +106,9 @@
       register: compose_up
       changed_when: "'Started' in compose_up.stderr or 'Created' in compose_up.stderr or 'Running' not in compose_up.stderr"
 
+    # -----------------------------------------------------------------------
+    # Status.
+    # -----------------------------------------------------------------------
     - name: Show runner container status
       ansible.builtin.command:
         cmd: docker compose ps

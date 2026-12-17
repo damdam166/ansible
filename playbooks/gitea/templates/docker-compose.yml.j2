@@ -1,7 +1,8 @@
 services:
   runner:
     image: {{ gitea_runner_image }}
-    restart: always
+    restart: unless-stopped
+    container_name: {{ gitea_container_name }}
     privileged: true
     network_mode: host
     environment:
