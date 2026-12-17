@@ -1,0 +1,37 @@
+---
+# Install a nodeexporter on a VM.
+# Tested on a VM ubuntu (server) 2610.
+# Date: 20261216
+- name: Install a nodeexporter on a VM.
+  hosts: sandbox
+  become: true
+
+  roles:
+    - role: nahsi.nodeexporter
+      vars:
+        node_exporter_version: "1.13.1"
+        skip_handlers: false
+        node_exporter_user: "node-exporter"
+        node_exporter_group: "node-exporter"
+        node_exporter_web_listen_address: ":9100"
+        node_exporter_web_telemetry_path: "/metrics"
+        node_exporter_dir: "/opt/node-exporter"
+
+        node_exporter_dirs:
+          main:
+            path: "{{ node_exporter_dir }}"
+          certs:
+            path: "{{ node_exporter_dir }}/certs"
+          textfile:
+            path: "{{ node_exporter_dir }}/textfile"
+          logs:
+            path: "/var/log/node-exporter"
+
+        node_exporter_disabled_collectors: []
+        node_exporter_enabled_collectors:
+          - systemd
+          - textfile:
+              directory: "{{ node_exporter_dirs.textfile.path }}"
+          - filesystem:
+              ignored-mount-points: "^/(sys|proc|dev)($|/)"
+              ignored-fs-types: "^(sys|proc|auto)fs$"

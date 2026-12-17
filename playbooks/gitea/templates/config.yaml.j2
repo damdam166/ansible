@@ -1,0 +1,19 @@
+log:
+  level: {{ gitea_runner_log_level }}
+  job:
+    dir: "/var/lib/gitea-runner"
+    retention: {{ gitea_runner_job_retention }}
+    max_size: {{ gitea_runner_job_max_size }}
+
+runner:
+  file: .runner
+  capacity: {{ gitea_runner_capacity }}
+  timeout: {{ gitea_runner_timeout }}
+
+cache:
+  enabled: {{ gitea_runner_cache_enabled | bool | lower }}
+
+metrics:
+  enabled: {{ gitea_runner_metrics_enabled | bool | lower }}
+  addr: "{{ gitea_runner_metrics_addr }}"
+  readiness_grace: 30s

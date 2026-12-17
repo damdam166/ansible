@@ -1,0 +1,28 @@
+---
+- name: Add the default route after booting. When the gateway is on a VLAN, the default route is not created (it is a known proxmox bug)
+  hosts: nodes
+  become: yes
+
+  vars:
+    mgmt_gateway: "10.50.0.1"
+    mgmt_device: "nic0.50"
+    mgmt_route_service: "custom__default_gateway.service"
+
+  tasks:
+    - name: Install the systemd service that will be run at boot
+      ansible.builtin.template:
+        src: templates/custom__default_gateway.service.j2
+        dest: "/etc/systemd/system/{{ mgmt_route_service }}"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Apply handler changes before starting the service
+      ansible.builtin.meta: flush_handlers
+
+    - name: Enable and start the MGMT default route service
+      ansible.builtin.systemd_service:
+        name: "{{ mgmt_route_service }}"
+        enabled: true
+        state: started
+        daemon_reload: true

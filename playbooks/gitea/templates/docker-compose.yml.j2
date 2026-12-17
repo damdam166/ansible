@@ -1,0 +1,17 @@
+services:
+  runner:
+    image: {{ gitea_runner_image }}
+    restart: always
+    privileged: true
+    network_mode: host
+    environment:
+      GITEA_RUNNER_NAME: ${GITEA_RUNNER_NAME}
+      GITEA_INSTANCE_URL: ${GITEA_INSTANCE_URL}
+      GITEA_RUNNER_REGISTRATION_TOKEN: ${GITEA_RUNNER_REGISTRATION_TOKEN}
+    volumes:
+      - ./data:/data
+      - ./config.yaml:/config.yaml:ro
+      - runner-docker:/var/lib/docker
+
+volumes:
+  runner-docker:

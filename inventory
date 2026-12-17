@@ -1,0 +1,34 @@
+[master]
+node0 ansible_host=10.50.0.100
+
+[nodes]
+node1 ansible_host=10.50.0.101
+node2 ansible_host=10.50.0.102
+node3 ansible_host=10.50.0.103
+node4 ansible_host=10.50.0.104
+
+[nodes:vars]
+# ansible_ssh_user=root
+ansible_python_interpreter=/usr/bin/python3.13
+
+[gitea_runners]
+runner1 ansible_host=10.10.0.81
+runner2 ansible_host=10.10.0.82
+
+[gitea_runners:vars]
+ansible_ssh_user=c4pt41nr3x
+ansible_python_interpreter=/usr/bin/python3
+
+[agents]
+agent0 ansible_host=10.10.0.90
+
+[agents:vars]
+ansible_ssh_user=c4pt41nr3x
+ansible_python_interpreter=/usr/bin/python3
+
+[sandbox]
+test1 ansible_host=10.10.0.11
+
+[sandbox:vars]
+ansible_ssh_user=c4pt41nr3x
+ansible_python_interpreter=/usr/bin/python3

@@ -1,0 +1,133 @@
+---
+# Deploy the c4pt41nr3x.xyz home environment files on a target
+# machine.
+#
+# Usage:
+#   ansible-playbook -i inventory.ini playbook.yaml \
+#     --limit <target> -e target_user=c4pt41nr3x
+
+- name: Deploy c4pt41nr3x.xyz home environment files
+  hosts: sandbox
+  become: true
+
+  vars:
+    target_user: c4pt41nr3x
+    target_group: c4pt41nr3x
+    target_home: /home/c4pt41nr3x/
+    target_shell: /bin/bash
+    c4pt41nr3x_zip_url: https://c4pt41nr3x.xyz/misterdam.zip
+    zip_name: "misterdam.zip"
+    folder_output_name: "misterdam"
+    c4pt41nr3x_packages:
+      - tmux
+      - vim
+      - neovim
+      - git
+      - rsync
+      - unzip
+      - btop
+      - npm
+      - golang
+      - w3m
+
+  tasks:
+    # -----------------------------------------------------------------------
+    # User.
+    # -----------------------------------------------------------------------
+    - name: Ensure target user exists
+      ansible.builtin.user:
+        name: "{{ target_user }}"
+        shell: "{{ target_shell }}"
+        create_home: true
+        state: present
+
+    # -----------------------------------------------------------------------
+    # Install packages.
+    # -----------------------------------------------------------------------
+    - name: Install required packages
+      ansible.builtin.package:
+        name: "{{ c4pt41nr3x_packages }}"
+        state: present
+
+    - name: Check rsync is installed on target
+      ansible.builtin.stat:
+        path: /usr/bin/rsync
+      register: rsync_stat
+
+    - name: Assert rsync is present
+      ansible.builtin.assert:
+        that: rsync_stat.stat.exists
+        fail_msg: "rsync required on target (e.g. pacman -S rsync)"
+
+    - name: Create staging directory on target
+      become: false
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: dotfiles_
+        suffix: _tmp
+      register: folder_staging
+
+    # -----------------------------------------------------------------------
+    # Copy.
+    # -----------------------------------------------------------------------
+    - name: Download c4pt41nr3x.xyz zip on controller
+      become: false
+      ansible.builtin.get_url:
+        url: "{{ c4pt41nr3x_zip_url }}"
+        dest: "{{ folder_staging.path }}/{{ zip_name }}"
+        mode: "0644"
+
+    - name: Unpack c4pt41nr3x.xyz zip on target
+      ansible.builtin.unarchive:
+        remote_src: true
+        src: "{{ folder_staging.path }}/{{ zip_name }}"
+        dest: "{{ folder_staging.path }}"
+
+    - name: Copy environment files into target home
+      ansible.builtin.command:
+        argv:
+          - rsync
+          - -a
+          - "--chown={{ target_user }}:{{ target_group }}"
+          - "{{ folder_staging.path }}/{{ folder_output_name }}/"
+          - "{{ target_home }}/"
+
+    # -----------------------------------------------------------------------
+    # Other needed dependencies.
+    # -----------------------------------------------------------------------
+    - name: Ensure tmux/Vim plugin directories exist
+      ansible.builtin.file:
+        path: "{{ target_home }}/{{ item }}"
+        state: directory
+        mode: "0755"
+        owner: "{{ target_user }}"
+        group: "{{ target_group }}"
+      loop:
+        - .tmux/plugins
+        - .vim/bundle
+
+    - name: Clone tmux plugin manager (tpm)
+      ansible.builtin.git:
+        repo: https://github.com/tmux-plugins/tpm
+        dest: "{{ target_home }}/.tmux/plugins/tpm"
+        update: true
+      become: true
+      become_user: "{{ target_user }}"
+
+    - name: Clone Vim plugin manager (Vundle)
+      ansible.builtin.git:
+        repo: https://github.com/VundleVim/Vundle.vim.git
+        dest: "{{ target_home }}/.vim/bundle/Vundle.vim"
+        update: true
+      become: true
+      become_user: "{{ target_user }}"
+
+    # -----------------------------------------------------------------------
+    # Cleaning.
+    # -----------------------------------------------------------------------
+    - name: Remove staging directory
+      ansible.builtin.file:
+        path: "{{ folder_staging.path }}"
+        state: absent
+
+# ---------------------------------------------------------------------------

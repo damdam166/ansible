@@ -1,0 +1,12 @@
+[Unit]
+Description=Add default route via MGMT gateway {{ mgmt_gateway }} dev {{ mgmt_device }}
+After=networking.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'sleep 10; /usr/sbin/ip route replace default via {{ mgmt_gateway }} dev {{ mgmt_device }}'
+
+[Install]
+WantedBy=multi-user.target

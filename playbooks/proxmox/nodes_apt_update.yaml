@@ -1,0 +1,53 @@
+---
+- name: Update packages with APT
+  hosts: nodes
+  become: yes
+  tasks:
+    - name: Run the equivalent of "apt-get update" as a separate step
+      ansible.builtin.apt:
+        update_cache: yes
+
+    - name: Update all packages to their latest version
+      ansible.builtin.apt:
+        name: "*"
+        state: latest
+
+    - name: Upgrade the OS (apt-get dist-upgrade)
+      ansible.builtin.apt:
+        upgrade: dist
+      register: apt_upgrade_result
+
+    - name: Show upgraded packages
+      ansible.builtin.debug:
+        msg: "Upgraded packages:\n{{ apt_upgrade_result.stdout_lines | default(['(none)']) | join('\n') }}"
+
+    - name: Remove useless packages from the cache
+      ansible.builtin.apt:
+        autoclean: yes
+
+    - name: Remove dependencies that are no longer required
+      ansible.builtin.apt:
+        autoremove: yes
+
+    - name: Check if reboot is required
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_required_file
+
+    - name: Show packages requiring reboot
+      ansible.builtin.slurp:
+        src: /var/run/apt/reboot-required.pkgs
+      register: reboot_pkgs
+      when: reboot_required_file.stat.exists
+
+    - name: Display reboot-required packages
+      ansible.builtin.debug:
+        msg: "Reboot required due to: {{ reboot_pkgs.content | b64decode }}"
+      when: reboot_required_file.stat.exists
+
+    - name: Reboot the device (only if needed)
+      become: true
+      ansible.builtin.reboot:
+        reboot_timeout: 300
+      when: reboot_required_file.stat.exists
+

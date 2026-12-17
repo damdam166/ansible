@@ -1,0 +1,11 @@
+# ~/.config/systemd/user/tmux-pi.service
+[Unit]
+Description=Launch the agent at boot
+
+[Service]
+Type=forking
+ExecStart=/usr/bin/tmux new -d pi
+ExecStop=/usr/bin/tmux kill-server
+
+[Install]
+WantedBy=default.target
