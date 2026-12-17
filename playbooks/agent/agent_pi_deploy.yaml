@@ -216,7 +216,7 @@
         src: templates/tmux-pi.service.j2
         dest: "{{ target_home }}/.config/systemd/user/tmux-pi.service"
         owner: "{{ target_user }}"
-        group: "{{ target_user }}"
+        group: "{{ target_group }}"
         mode: '0644'
 
     - name: Register the user service
