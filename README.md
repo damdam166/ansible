@@ -18,4 +18,12 @@ Date: 20261217
 
 - ...
 
+### Sources
+
+- https://github.com/nahsi/ansible-node-exporter
+
+- https://galaxy.ansible.com/ui/standalone/roles/
+
+- https://github.com/nahsi/ansible-node-exporter
+
 ### EOF
