@@ -3,8 +3,7 @@
 # machine.
 #
 # Usage:
-#   ansible-playbook -i inventory.ini playbook.yaml \
-#     --limit <target> -e target_user=c4pt41nr3x
+#   ansible-playbook -i inventory.ini playbook.yaml
 
 - name: Deploy c4pt41nr3x.xyz home environment files
   hosts: sandbox

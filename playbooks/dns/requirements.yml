@@ -1,0 +1,9 @@
+# requirements.yml
+roles:
+  - name: bind9_api
+    src: https://gitea.server.local.c4pt41nr3x.xyz/gitops/ansible-bind9-api
+    version: main
+    scm: git
+
+collections:
+  - name: community.general

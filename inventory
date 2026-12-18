@@ -32,3 +32,10 @@ test1 ansible_host=10.10.0.11
 [sandbox:vars]
 ansible_ssh_user=c4pt41nr3x
 ansible_python_interpreter=/usr/bin/python3
+
+[dns_servers]
+dns-01 ansible_host=10.10.0.4
+
+[dns_servers:vars]
+ansible_ssh_user=root
+ansible_python_interpreter=/usr/bin/python3

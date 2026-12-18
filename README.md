@@ -24,6 +24,6 @@ Date: 20261217
 
 - https://galaxy.ansible.com/ui/standalone/roles/
 
-- https://github.com/nahsi/ansible-node-exporter
+- https://github.com/harutyundermenjyan/ansible-bind9-api
 
 ### EOF
