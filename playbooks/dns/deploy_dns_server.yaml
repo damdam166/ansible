@@ -75,6 +75,7 @@
             - "10.10.0.0/16"
             - "10.20.0.0/16"
             - "10.50.0.0/16"
+            - "localhost" # Don't forget this one xd (it took me 4 hours to realise)
           allow_recursion:
             - "localhost"
             - "localnets"
