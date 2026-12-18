@@ -1,0 +1,95 @@
+---
+- name: A playbook to install a VPN config, using nmcli (on Ubuntu (2610)).
+  hosts: sandbox
+  become: true
+  vars:
+    target_user: c4pt41nr3x
+    vpn_config_file_name: vpn.conf
+    vpn_conn_name: vpn
+    vpn_config_file_dir_target: /home/c4pt41nr3x/.install
+
+  tasks:
+    # -----------------------------------------------------------------------
+    # Install NetworkManager.
+    # -----------------------------------------------------------------------
+    - name: Ensure network-manager is present (optional)
+      ansible.builtin.apt:
+        name: network-manager
+        state: present
+        update_cache: false
+      when: ansible_facts.pkg_mgr == "apt"
+
+    - name: Ubuntu weird stuff going on...
+      ansible.builtin.command: sudo touch /etc/NetworkManager/conf.d/10-globally-managed-devices.conf
+
+    - name: Restart the service
+      ansible.builtin.systemd_service:
+        name: NetworkManager
+        state: restarted
+
+    # -----------------------------------------------------------------------
+    # Download VPN config.
+    # -----------------------------------------------------------------------
+    - name: Create target directory for VPN config
+      ansible.builtin.file:
+        path: "{{ vpn_config_file_dir_target }}"
+        state: directory
+        owner: "{{ target_user }}"
+        group: "{{ target_user }}"
+        mode: "0755"
+
+    - name: Copy the config from the ANSIBLE_HOST to the target
+      ansible.builtin.copy:
+        src: "./secrets/{{ vpn_config_file_name }}"
+        dest: "{{ vpn_config_file_dir_target }}/{{ vpn_config_file_name }}"
+        owner: "{{ target_user }}"
+        group: "{{ target_user }}"
+        mode: "0644"
+
+    # -----------------------------------------------------------------------
+    # Import the wireguard config.
+    # -----------------------------------------------------------------------
+    - name:  Remove the leftovers
+      ansible.builtin.shell:
+        cmd: |
+          if nmcli c show --active | grep -q "{{ vpn_conn_name }}"; then
+            sudo nmcli c delete {{ vpn_conn_name }}
+          fi
+
+    - name: Import the WireGuard (or generic) connection with nmcli
+      ansible.builtin.command:
+        cmd: >
+          sudo nmcli connection import type wireguard file
+          "{{ vpn_config_file_dir_target }}/{{ vpn_config_file_name }}"
+      register: nmcli_import
+      changed_when: nmcli_import.rc == 0
+
+    - name: Ensure autoconnection
+      ansible.builtin.command:
+        cmd: "sudo nmcli c modify {{ vpn_conn_name }} autoconnect yes"
+      when: nmcli_import is changed
+
+    # -----------------------------------------------------------------------
+    # Up the connection.
+    # -----------------------------------------------------------------------
+    - name: Bring the imported connection up
+      ansible.builtin.shell:
+        cmd: |
+          nmcli connection up {{ vpn_conn_name }}
+          nmcli connection down {{ vpn_conn_name }}
+          nmcli connection up {{ vpn_conn_name }}
+      when: nmcli_import is changed
+
+    # -----------------------------------------------------------------------
+    # Show result.
+    # -----------------------------------------------------------------------
+    - name: Show the current IP address of the new link
+      ansible.builtin.command:
+        cmd: curl ifconfig.io
+      when: nmcli_import is changed
+      register: ip
+
+    - name: Show output
+      ansible.builtin.debug:
+        var: ip.stdout_lines
+
