@@ -13,7 +13,7 @@
   become: true
 
   vars:
-    gitea_container_name: gitea-runner
+    gitea_container_name: gitea-runner-runner-1
     gitea_runner_home: /opt/gitea-runner
     gitea_runner_image: docker.io/gitea/runner:5-dind
     gitea_runner_log_level: info
