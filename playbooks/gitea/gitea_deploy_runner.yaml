@@ -30,7 +30,7 @@
     gitea_runner_name: "{{ lookup('ansible.builtin.env', 'GITEA_RUNNER_NAME') }}"
 
   roles:
-    # - role: bsmeding.docker
+    - role: bsmeding.docker
 
   tasks:
     # -----------------------------------------------------------------------
