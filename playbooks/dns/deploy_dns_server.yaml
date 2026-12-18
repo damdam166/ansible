@@ -2,6 +2,9 @@
 - name: A playbook to depoy a DNS server.
   hosts: dns_servers
   become: true
+  vars:
+    HTTP_API_PORT: 8080
+    HTTPS_API_PORT: 443
 
   roles:
     - role: bind9_api
@@ -14,7 +17,7 @@
         # ----------------------------------------------------------------------------
         # API Configuration
         # ----------------------------------------------------------------------------
-        bind9_api_port: 8080
+        bind9_api_port: "{{ HTTP_API_PORT }}"
         bind9_api_host: "0.0.0.0"
         bind9_api_log_level: "INFO"
         bind9_api_workers: 4
@@ -97,4 +100,32 @@
 
         # AppArmor configuration (Ubuntu)
         bind9_configure_apparmor: true
+
+  # ----------------------------------------------------------------------------
+  # Put the REST Api behind a reverse proxy.
+  # ----------------------------------------------------------------------------
+  tasks:
+    - name: Install nginx on that LXC
+      ansible.builtin.apt:
+        pkg:
+          - openssl
+          - nginx
+
+    - name: Generate self signed certificates
+      ansible.builtin.shell:
+        cmd: |
+          sudo mkdir -p /etc/nginx/ssl
+          sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+            -keyout /etc/nginx/ssl/nginx-selfsigned.key \
+            -out /etc/nginx/ssl/nginx-selfsigned.crt \
+            -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+
+    - name: Copy the nginx configuration file
+      ansible.builtin.template:
+        src: templates/api_ssl.conf.j2
+        dest: /etc/nginx/conf.d/api_ssl.conf
+
+    - name: Restart nginx
+      ansible.builtin.command:
+        cmd: "systemctl restart nginx"
 
