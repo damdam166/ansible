@@ -6,7 +6,7 @@ For ansible.
 
 ```bash
 cd ansible/
-ansible-galaxy role install -i playbooks/nodeexporter/requirements.txt
+ansible-galaxy install -r playbooks/nodeexporter/requirements.yml
 ```
 
 ## Launch

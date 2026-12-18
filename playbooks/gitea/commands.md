@@ -6,8 +6,7 @@ For ansible.
 
 ```bash
 cd ansible/
-ansible-galaxy role install -i playbooks/gitea/requirements.txt
-ansible-galaxy collection install -i playbooks/gitea/requirements.txt
+ansible-galaxy install -r playbooks/gitea/requirements.yml
 ```
 
 For the secrets:
